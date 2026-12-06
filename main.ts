@@ -13,6 +13,8 @@ const LINE =
 
 // The gate allows 1-200 characters of UTF-8 text, not only whitespace.
 const EXPECTED_BYTES = 136; // LINE (135 chars) + trailing newline.
+const EXPECTED_SHA256 =
+  "8a79455f0e1a06f97c8a99fd9e9514daeb8b128bea0a5e3f673b135579f4697e";
 
 const outDir = process.env.OUTPUT_DIR ?? "/output";
 const outFile = join(outDir, "entry.txt");
@@ -54,4 +56,7 @@ if (written.toString("utf8") !== text) {
   throw new Error("read-back mismatch: written bytes are not valid UTF-8 text");
 }
 const sha = createHash("sha256").update(written).digest("hex");
+if (sha !== EXPECTED_SHA256) {
+  throw new Error(`sha256 mismatch: expected ${EXPECTED_SHA256}, got ${sha}`);
+}
 console.log(`wrote ${outFile} (${written.length} bytes) sha256=${sha}`);
