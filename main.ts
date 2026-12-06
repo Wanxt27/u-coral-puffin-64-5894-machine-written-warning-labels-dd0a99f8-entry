@@ -4,7 +4,7 @@
 // local runs), holding a single machine-written warning label: one sentence,
 // one line, plus a trailing newline. Deterministic: repeated runs produce
 // byte-identical output.
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 
@@ -18,6 +18,9 @@ const outDir = process.env.OUTPUT_DIR ?? "/output";
 const outFile = join(outDir, "entry.txt");
 
 mkdirSync(outDir, { recursive: true });
+if (!statSync(outDir).isDirectory()) {
+  throw new Error(`output path ${outDir} is not a directory`);
+}
 
 // Remove only the known output file before writing; never the directory.
 if (existsSync(outFile)) {
@@ -41,10 +44,14 @@ if (bytes.length !== EXPECTED_BYTES) {
 
 writeFileSync(outFile, bytes);
 
-// Verify the written bytes by read-back.
+// Verify the written bytes by read-back: exact bytes, valid UTF-8,
+// and a clean decode round-trip back to the same text.
 const written = readFileSync(outFile);
 if (!written.equals(bytes)) {
   throw new Error("read-back mismatch: written bytes differ from expected");
+}
+if (written.toString("utf8") !== text) {
+  throw new Error("read-back mismatch: written bytes are not valid UTF-8 text");
 }
 const sha = createHash("sha256").update(written).digest("hex");
 console.log(`wrote ${outFile} (${written.length} bytes) sha256=${sha}`);
